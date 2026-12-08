@@ -1,0 +1,36 @@
+.TH LSNPIV 1 "" "VIOS Missing Tools" "User Commands"
+.SH NAME
+lsnpiv \- report virtual Fibre Channel mappings and physical adapters
+.SH SYNOPSIS
+.B lsnpiv
+.RI [ vfchost_device ]
+.SH DESCRIPTION
+.B lsnpiv
+displays N_Port ID Virtualization (NPIV) mapping information for the
+local IBM Virtual I/O Server. The report starts with the system serial
+number and VIOS host name.
+.PP
+Each mapping can include the virtual adapter slot, client information,
+backing Fibre Channel port, and login status.
+.PP
+With no operand, the command lists discovered virtual Fibre Channel
+server adapters and reports link and speed information for discovered
+physical Fibre Channel adapters. With a virtual adapter operand, it
+reports only the mapping for that adapter.
+.SH OPERANDS
+.TP
+.I vfchost_device
+Virtual Fibre Channel server adapter name, such as
+.BR vfchost0 .
+.SH EXAMPLES
+.TP
+.B lsnpiv
+List NPIV mappings and physical Fibre Channel adapters.
+.TP
+.B lsnpiv vfchost0
+Show the mapping for
+.BR vfchost0 .
+.SH SEE ALSO
+.BR lssea (1),
+.BR lsmap (1),
+.BR fcstat (1)

@@ -1,0 +1,93 @@
+name: Build VIOS package
+
+on:
+  push:
+    tags:
+      - 'v[0-9]*.[0-9]*.[0-9]*.[0-9]*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Four-part AIX fileset version (VRMF)
+        default: '0.1.0.0'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Build the installp image
+        id: build
+        env:
+          MANUAL_VERSION: ${{ inputs.version }}
+        run: |
+          version="$MANUAL_VERSION"
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            version="${GITHUB_REF_NAME#v}"
+          fi
+          python3 packaging/build.py -- "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Verify extraction and control archive
+        run: |
+          cargo install --locked bffextract --version 0.4.0
+          mkdir extracted
+          bffextract -C extracted dist/*.bff
+          for tool in lssea lsnpiv; do
+            cmp "$tool" "extracted/usr/bin/$tool"
+            test ! -e "extracted/usr/ios/utils/$tool"
+            for dir in usr/share/man usr/ios/man/en_US usr/ios/man/EN_US; do
+              cmp "man/$tool.1" "extracted/$dir/man1/$tool.1"
+            done
+          done
+          test -s extracted/lpp_name
+          control=extracted/usr/lpp/vios.missing.tools/liblpp.a
+          diff -u <(printf '%s\n' vios.missing.tools.rte.{al,copyright,inventory,size}) <(llvm-ar t "$control")
+          llvm-ar p "$control" vios.missing.tools.rte.inventory > extracted/inventory
+          for tool in lssea lsnpiv; do
+            sed -n "\|^/usr/bin/$tool:$|,/^$/p" extracted/inventory |
+              grep -Fx "  symlinks = /usr/ios/utils/$tool"
+          done
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: vios.missing.tools-${{ steps.build.outputs.version }}
+          path: |
+            dist/vios.missing.tools.${{ steps.build.outputs.version }}.bff
+            LICENSE
+          if-no-files-found: error
+
+  draft-release:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: vios.missing.tools-${{ needs.package.outputs.version }}
+          path: release
+
+      - name: Create draft release with verified assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.package.outputs.version }}
+        run: |
+          image="release/dist/vios.missing.tools.$VERSION.bff"
+          test -s "$image"
+          test -s release/LICENSE
+          gh release create "$GITHUB_REF_NAME" "$image" release/LICENSE \
+            --verify-tag --draft --generate-notes

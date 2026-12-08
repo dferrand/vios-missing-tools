@@ -1,0 +1,37 @@
+.TH LSSEA 1 "" "VIOS Missing Tools" "User Commands"
+.SH NAME
+lssea \- report Shared Ethernet Adapters and IP interfaces
+.SH SYNOPSIS
+.B lssea
+.RI [ sea_device ]
+.SH DESCRIPTION
+.B lssea
+displays Shared Ethernet Adapter (SEA) information for the local
+IBM Virtual I/O Server. The report starts with the system serial number
+and VIOS host name.
+.PP
+With no operand, the command lists discovered SEAs and active IP
+interfaces. Interface details include the address, netmask, port VLAN
+ID (PVID), and MAC address.
+.PP
+With a SEA device operand, the command reports only that adapter's
+configuration and status. Where available, the report includes
+high-availability state, backing adapters, link status and speed, and
+virtual adapter VLAN assignments.
+.SH OPERANDS
+.TP
+.I sea_device
+SEA device name, such as
+.BR ent4 .
+.SH EXAMPLES
+.TP
+.B lssea
+List SEAs and active IP interfaces on the local VIOS.
+.TP
+.B lssea ent4
+Show details for SEA device
+.BR ent4 .
+.SH SEE ALSO
+.BR lsnpiv (1),
+.BR entstat (1),
+.BR lsdev (1)
