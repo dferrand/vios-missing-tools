@@ -40,6 +40,8 @@ jobs:
 
       - name: Verify extraction and control archive
         run: |
+          sudo apt-get update
+          sudo apt-get install -y llvm
           cargo install --locked bffextract --version 0.4.0
           mkdir extracted
           bffextract -C extracted dist/*.bff
@@ -52,7 +54,8 @@ jobs:
           done
           test -s extracted/lpp_name
           control=extracted/usr/lpp/vios.missing.tools/liblpp.a
-          diff -u <(printf '%s\n' vios.missing.tools.rte.{al,copyright,inventory,size}) <(llvm-ar t "$control")
+          llvm-ar t "$control" > extracted/control-members
+          diff -u <(printf '%s\n' vios.missing.tools.rte.{al,copyright,inventory,size}) extracted/control-members
           llvm-ar p "$control" vios.missing.tools.rte.inventory > extracted/inventory
           for tool in lssea lsnpiv; do
             sed -n "\|^/usr/bin/$tool:$|,/^$/p" extracted/inventory |
