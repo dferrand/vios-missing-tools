@@ -20,7 +20,7 @@ To build locally on Linux:
 python3 packaging/build.py 0.1.0.0
 ```
 
-The image is written to `dist/vios.missing.tools.0.1.0.0.bff`. The Linux verification checks archive structure and contents. Installer compatibility still needs a test VIOS.
+The image is written to `dist/vios.missing.tools.0.1.0.0.bff`. The Linux verification checks archive structure and contents.
 
 ## Release on GitHub
 
